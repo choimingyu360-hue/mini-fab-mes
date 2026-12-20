@@ -1,0 +1,4 @@
+flask>=3.0
+matplotlib>=3.8      # 실험 차트
+pytest>=8.0
+playwright>=1.40     # 화면 캡처 스크립트에만 필요 (선택)

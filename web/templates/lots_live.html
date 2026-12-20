@@ -1,0 +1,15 @@
+<table class="t wide">
+<tr><th>LOT</th><th>제품</th><th>상태</th><th>스텝</th><th>설비군 / 레시피</th><th>설비</th><th>웨이퍼</th><th>Q-time 여유</th><th>CR</th><th>납기까지</th><th>경과</th><th>홀드</th></tr>
+{% for l in rows %}
+<tr class="{{ 'hot' if l.hot }}">
+  <td><a href="/lots/{{ l.lot_id }}">{{ l.lot_id }}</a>{% if l.hot %} <span class="tag red">HOT</span>{% endif %}</td>
+  <td>{{ l.product }}</td><td><span class="st {{ l.state }}">{{ l.state }}</span></td>
+  <td>{{ l.step + 1 }}/{{ l.steps }}</td><td>{{ l.toolgroup }} / {{ l.recipe }}</td><td>{{ l.tool or '-' }}</td>
+  <td class="num">{{ l.wafers }}</td>
+  <td class="num {{ 'danger' if l.qt_slack is not none and l.qt_slack < 30 }}">{{ '%.0f분' % l.qt_slack if l.qt_slack is not none else '-' }}</td>
+  <td class="num {{ 'danger' if l.cr < 1 }}">{{ l.cr }}</td><td class="num">{{ l.due_in_h }}h</td><td class="num">{{ l.age_h }}h</td>
+  <td>{{ l.hold or '' }}</td>
+</tr>
+{% endfor %}
+</table>
+<p class="muted">활성 LOT {{ rows|length }}개</p>

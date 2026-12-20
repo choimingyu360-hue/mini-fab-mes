@@ -1,0 +1,12 @@
+<div class="grid2">
+<section class="card"><h2>OHT 레일 배치 <small>화살표 = 주행 방향, Q = 베이 대기 LOT, 사각형 = 비히클(초록 대기/파랑 반송 중)</small></h2>{{ layout|safe }}</section>
+<section class="card"><h2>배차 대기 <small>{{ s.transport_queue|length }}건 · 긴급 LOT 우선, 같은 우선순위는 요청 순</small></h2>
+{% if s.transport_queue %}<table class="t"><tr><th>작업</th><th>LOT</th><th>출발→도착</th><th>대기</th></tr>
+{% for j in s.transport_queue %}<tr><td>{{ j.jid }}</td><td>{{ j.lot }}{% if j.hot %} <span class="tag red">HOT</span>{% endif %}</td><td>{{ j.src }}→{{ j.dst }}</td><td class="num">{{ j.wait_min }}분</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">대기 중인 반송 요청 없음</p>{% endif %}</section>
+</div>
+<section class="card"><h2>최근 반송 작업 <small>transport_jobs</small></h2>
+<table class="t wide"><tr><th>작업</th><th>LOT</th><th>출발→도착</th><th>비히클</th><th>배차 대기</th><th>빈 차 거리</th><th>적재 거리</th><th>총 소요</th></tr>
+{% for j in jobs %}<tr><td>{{ j.job_id }}</td><td>{{ j.lot_id }}</td><td>{{ j.src }}→{{ j.dst }}</td><td>{{ j.vehicle or '베이 내' }}</td>
+<td class="num">{{ '%.1f분' % (j.t_assign - j.t_request) if j.t_assign is not none else '-' }}</td><td class="num">{{ '%.0fm' % j.empty_m }}</td><td class="num">{{ '%.0fm' % j.loaded_m }}</td>
+<td class="num">{{ '%.1f분' % (j.t_deliver - j.t_request) if j.t_deliver is not none else '-' }}</td></tr>{% endfor %}</table></section>

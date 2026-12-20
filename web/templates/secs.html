@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}SECS 로그{% endblock %}
+{% block body %}
+<form class="filters" method="get">
+설비 <select name="tool"><option value="">전체</option>{% for t in tools %}<option {{ 'selected' if t == tool }}>{{ t }}</option>{% endfor %}</select>
+메시지 <select name="sf"><option value="">전체</option>{% for m in ['S1F13','S1F14','S2F41','S2F42','S5F1','S5F2','S6F11','S6F12'] %}<option {{ 'selected' if m == sf }}>{{ m }}</option>{% endfor %}</select>
+<button>조회</button>
+<span class="muted">누적: {% for k, v in s.secs_count.items()|sort %}{{ k }} {{ '{:,}'.format(v) }}{{ ' · ' if not loop.last }}{% endfor %}</span>
+</form>
+<section class="card"><table class="t wide mono"><tr><th>시각</th><th>설비</th><th>방향</th><th>메시지</th><th>SysBytes</th><th>본문</th></tr>
+{% for r in rows %}<tr><td>{{ r.t|hm }}</td><td>{{ r.tool_id }}</td><td>{{ r.direction }}</td><td><b>{{ r.sf }}</b></td><td class="num">{{ r.sysbytes }}</td><td class="body">{{ r.body }}</td></tr>{% endfor %}
+</table></section>
+{% endblock %}

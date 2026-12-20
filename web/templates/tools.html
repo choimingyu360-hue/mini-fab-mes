@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}설비{% endblock %}
+{% block body %}
+<form class="filters" method="get">최근 <select name="hours" onchange="this.form.submit()">{% for h in [6, 12, 24] %}<option {{ 'selected' if h == hours }}>{{ h }}</option>{% endfor %}</select> 시간 상태 이력 (tool_state_log)</form>
+<div id="live" data-refresh="3000">{% include "tools_live.html" %}</div>
+{% endblock %}

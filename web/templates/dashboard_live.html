@@ -1,0 +1,41 @@
+<section class="kpis">
+  <div class="kpi"><span>재공(WIP)</span><b>{{ s.wip }}</b><small>LOT</small></div>
+  <div class="kpi"><span>완료</span><b>{{ s.completed }}</b><small>LOT (워밍업 이후)</small></div>
+  <div class="kpi"><span>최근 사이클타임</span><b>{{ s.ct_recent_h if s.ct_recent_h is not none else '-' }}</b><small>시간, 최근 200 LOT</small></div>
+  <div class="kpi"><span>납기 준수율</span><b>{{ '%.0f%%' % (s.otd_recent * 100) if s.otd_recent is not none else '-' }}</b><small>최근 200 LOT</small></div>
+  <div class="kpi warn"><span>Q-time 위반</span><b>{{ s.qtime_violations }}</b><small>누적 (재작업 처리)</small></div>
+  <div class="kpi"><span>HOLD</span><b>{{ s.holds }}</b><small>LOT</small></div>
+  <div class="kpi"><span>처리한 사건</span><b>{{ '{:,}'.format(s.events) }}</b><small>DES 이벤트</small></div>
+</section>
+<div class="grid2">
+<section class="card">
+  <h2>설비 현황 <small>색: <i class="sw" style="background:{{ colors.RUN }}"></i>가공 <i class="sw" style="background:{{ colors.SETUP }}"></i>셋업 <i class="sw" style="background:{{ colors.IDLE }}"></i>대기 <i class="sw" style="background:{{ colors.PM }}"></i>정비 <i class="sw" style="background:{{ colors.DOWN }}"></i>고장</small></h2>
+  {% for g, tools in groups.items() %}
+  <div class="tgrow">
+    <div class="tgname">{{ g }}</div>
+    <div class="chips">
+    {% for t in tools %}
+      <div class="chip" style="border-left-color:{{ colors[t.state] }}" title="{{ t.tool_id }} {{ t.state }} {{ t.recipe or '' }}">
+        <b>{{ t.tool_id[-2:] }}</b> {{ t.state }}{% if t.pm_pending %} <em>PM대기</em>{% endif %}
+        <div class="sub">{{ t.lots|join(', ') or (t.recipe or '-') }}</div>
+      </div>
+    {% endfor %}
+    </div>
+    <div class="qbar" title="대기 LOT {{ s.queues.get(g, 0) }}"><span style="width:{{ 100 * s.queues.get(g, 0) / qmax }}%"></span><em>{{ s.queues.get(g, 0) }}</em></div>
+  </div>
+  {% endfor %}
+</section>
+<section class="card">
+  <h2>미해결 알람 <small>S5F1 설비 알람</small></h2>
+  {% if alarms %}
+  <table class="t"><tr><th>발생</th><th>대상</th><th>내용</th></tr>
+  {% for a in alarms %}<tr><td>{{ a.t|hm }}</td><td>{{ a.target }}</td><td>{{ a.message }}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="muted">미해결 알람 없음</p>{% endif %}
+  <h2>반송 비히클</h2>
+  <table class="t"><tr><th>OHT</th><th>위치</th><th>상태</th><th>작업</th></tr>
+  {% for v in s.vehicles %}<tr><td>{{ v.vid }}</td><td>{{ v.node }}</td><td>{{ v.state }}</td>
+  <td>{% if v.job %}{{ v.job.lot }} {{ v.job.src }}→{{ v.job.dst }}{% else %}-{% endif %}</td></tr>{% endfor %}
+  </table>
+</section>
+</div>

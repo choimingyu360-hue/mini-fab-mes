@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}LOT{% endblock %}
+{% block body %}
+<form class="filters" method="get">
+  상태 <select name="state" onchange="this.form.submit()">
+  {% for st in ['', 'WAITING', 'MOVING', 'RESERVED', 'RUNNING', 'HOLD'] %}<option value="{{ st }}" {{ 'selected' if st == state }}>{{ st or '전체' }}</option>{% endfor %}
+  </select>
+  <span class="muted">정렬: 긴급 LOT → Q-time 여유 적은 순 → 임계비율(CR) 낮은 순</span>
+</form>
+<div id="live" data-refresh="3000">{% include "lots_live.html" %}</div>
+{% endblock %}

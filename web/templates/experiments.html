@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}실험 결과{% endblock %}
+{% block body %}
+{% if not data %}<section class="card"><p>아직 실험 결과가 없습니다. <code>python run.py experiment</code>를 실행하세요.</p></section>
+{% else %}
+<section class="card"><h2>디스패칭 규칙 비교 <small>{{ data.meta.seeds }}개 시드 평균 ± 표준편차, 투입 {{ data.meta.release_per_h }} LOT/h, {{ data.meta.days }}일 측정</small></h2>
+<table class="t wide"><tr><th>규칙</th>{% for c in data.columns %}<th>{{ c.label }}</th>{% endfor %}</tr>
+{% for row in data.rules %}<tr class="{{ 'best' if row.rule == 'QTA' }}"><td><b>{{ row.rule }}</b></td>{% for c in data.columns %}<td class="num">{{ row[c.key] }}</td>{% endfor %}</tr>{% endfor %}
+</table></section>
+<div class="grid2">{% for img in data.images %}<section class="card"><h2>{{ img.title }}</h2><img src="/docs/images/{{ img.file }}" alt="{{ img.title }}" class="chart"></section>{% endfor %}</div>
+{% endif %}
+{% endblock %}

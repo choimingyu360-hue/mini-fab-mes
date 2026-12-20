@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% block title %}{{ lot_id }}{% endblock %}
+{% block body %}
+<section class="card">
+  <h2>{{ lot_id }}
+    {% if live %}<span class="st {{ live.state }}">{{ live.state }}</span>{% if live.hot %} <span class="tag red">HOT</span>{% endif %}
+    {% elif meta %}<span class="st {{ meta.state }}">{{ meta.state }}</span>{% endif %}
+  </h2>
+  {% set cur = live.step if live else (meta.step if meta else 0) %}
+  <div class="route">
+  {% for st in route %}
+    <div class="rstep {{ 'done' if loop.index0 < cur else ('cur' if loop.index0 == cur else '') }}">
+      <b>{{ loop.index }}</b> {{ st.toolgroup }}<small>{{ st.recipe }}</small>
+      {% if st.qtime_next_min %}<span class="qz" title="다음 스텝까지 {{ st.qtime_next_min|int }}분 이내">Q {{ st.qtime_next_min|int }}′</span>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  {% if live %}
+  <dl class="facts">
+    <dt>제품</dt><dd>{{ live.product }}</dd><dt>웨이퍼</dt><dd>{{ live.wafers }}</dd>
+    <dt>Q-time 여유</dt><dd>{{ '%.0f분' % live.qt_slack if live.qt_slack is not none else '-' }}</dd>
+    <dt>임계비율</dt><dd>{{ live.cr }}</dd><dt>납기까지</dt><dd>{{ live.due_in_h }}시간</dd>
+    <dt>version</dt><dd id="ver">{{ live.version }}</dd><dt>홀드</dt><dd>{{ live.hold or '-' }}</dd>
+  </dl>
+  <div class="ops">
+    <input id="reason" placeholder="홀드 사유 (예: 파티클 의심)" maxlength="64">
+    <button onclick="cmd('hold')">홀드</button>
+    <button class="ghost" onclick="cmd('release')">홀드 해제</button>
+    <span id="msg" class="muted">가공·이동 중인 LOT은 공정을 끊지 않고 다음 정지 지점에서 홀드됩니다(퓨처 홀드).</span>
+  </div>
+  {% elif meta %}
+  <dl class="facts"><dt>제품</dt><dd>{{ meta.product }}</dd><dt>웨이퍼</dt><dd>{{ meta.wafers }}/{{ meta.wafers_start }}</dd>
+  <dt>완료</dt><dd>{{ meta.completed_at|hm }}</dd><dt>재작업</dt><dd>{{ meta.reworks }}회</dd></dl>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>이력 <small>{{ hist|length }}건</small></h2>
+  <table class="t wide"><tr><th>시각</th><th>이벤트</th><th>스텝</th><th>설비</th><th>내용</th></tr>
+  {% for h in hist %}<tr class="ev {{ h.event }}"><td>{{ h.t|hm }}</td><td>{{ h.event }}</td><td>{{ h.step + 1 }}</td><td>{{ h.tool_id or '' }}</td><td>{{ h.detail or '' }}</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}
+{% block script %}
+<script>
+async function cmd(kind) {
+  const body = {version: +document.getElementById('ver').textContent, user: 'web',
+                reason: document.getElementById('reason').value};
+  const r = await fetch(`/api/lots/{{ lot_id }}/${kind}`, {method: 'POST',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json();
+  document.getElementById('msg').textContent = r.ok ? j.message : `거절(${r.status}): ${j.error.message}`;
+  if (r.ok) setTimeout(() => location.reload(), 600);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}FAB MES{% endblock %} · Mini-FAB MES 2.0</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="brand">MINI-FAB <b>MES·MCS</b> <span class="ver">2.0</span></div>
+  <nav>
+    <a href="/" class="{{ 'on' if request.path == '/' }}">대시보드</a>
+    <a href="/lots" class="{{ 'on' if request.path.startswith('/lots') }}">LOT</a>
+    <a href="/tools" class="{{ 'on' if request.path == '/tools' }}">설비</a>
+    <a href="/amhs" class="{{ 'on' if request.path == '/amhs' }}">반송(MCS)</a>
+    <a href="/secs" class="{{ 'on' if request.path == '/secs' }}">SECS 로그</a>
+    <a href="/experiments" class="{{ 'on' if request.path == '/experiments' }}">실험 결과</a>
+  </nav>
+  <div class="clock"><span class="dot"></span>{{ s.clock }} · 규칙 <b>{{ s.rule }}</b></div>
+</header>
+<main>{% block body %}{% endblock %}</main>
+<script>
+// 실시간 영역(#live)만 같은 주소의 partial 응답으로 교체한다.
+const live = document.getElementById('live');
+if (live) {
+  setInterval(async () => {
+    const u = new URL(location.href); u.searchParams.set('partial', '1');
+    const r = await fetch(u); if (r.ok) live.innerHTML = await r.text();
+  }, +live.dataset.refresh || 2000);
+}
+</script>
+{% block script %}{% endblock %}
+</body>
+</html>
