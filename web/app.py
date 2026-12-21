@@ -164,6 +164,20 @@ def create_app(db_path: str = "fab_live.db", rule: str = "QTA", seed: int = 7,
         status, msg = runner.submit("release", lot_id, version, user)
         return (jsonify({"ok": True, "message": msg}), 200) if status == 200 else err(status, msg)
 
+    @app.post("/api/v1/fdc-events")
+    def api_fdc_event():
+        """FDC 아웃박스 이벤트 수신 (CHAMBER_INHIBIT / CHAMBER_RELEASE). event_id로 중복을 거른다."""
+        body = request.get_json(silent=True) or {}
+        event_id = str(body.get("event_id") or request.headers.get("Idempotency-Key") or "")[:64]
+        topic = str(body.get("topic") or "")
+        payload = body.get("payload") if isinstance(body.get("payload"), dict) else {}
+        status, res = runner.submit("fdc_event", event_id, topic, payload)
+        return (jsonify(res), 200) if status == 200 else err(status, res["message"])
+
+    @app.get("/api/v1/fdc-events")
+    def api_fdc_events():
+        return jsonify(list(mes.inbound.values())[-100:])
+
     @app.errorhandler(404)
     def not_found(_):
         if request.path.startswith("/api/"):

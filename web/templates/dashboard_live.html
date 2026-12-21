@@ -16,7 +16,7 @@
     <div class="chips">
     {% for t in tools %}
       <div class="chip" style="border-left-color:{{ colors[t.state] }}" title="{{ t.tool_id }} {{ t.state }} {{ t.recipe or '' }}">
-        <b>{{ t.tool_id[-2:] }}</b> {{ t.state }}{% if t.pm_pending %} <em>PM대기</em>{% endif %}
+        <b>{{ t.tool_id[-2:] }}</b> {{ t.state }}{% if t.pm_pending %} <em>PM대기</em>{% endif %}{% if t.inhibited %} <span class="tag red" title="{{ t.inhibited }}">FDC 인터락</span>{% endif %}
         <div class="sub">{{ t.lots|join(', ') or (t.recipe or '-') }}</div>
       </div>
     {% endfor %}

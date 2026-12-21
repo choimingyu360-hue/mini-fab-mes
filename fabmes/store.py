@@ -38,13 +38,15 @@ CREATE INDEX IF NOT EXISTS ix_secs_tool ON secs_log(tool_id, id);
 CREATE TABLE IF NOT EXISTS alarms (
     id INTEGER PRIMARY KEY, t REAL NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL,
     message TEXT NOT NULL, cleared_at REAL);
+CREATE TABLE IF NOT EXISTS inbound_events (
+    event_id TEXT PRIMARY KEY, t REAL NOT NULL, topic TEXT NOT NULL, payload TEXT NOT NULL, result TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS qtime_violations (
     id INTEGER PRIMARY KEY, lot_id TEXT NOT NULL, from_step INTEGER NOT NULL,
     limit_min REAL NOT NULL, t_start REAL NOT NULL, t_violate REAL NOT NULL);
 """
 
 TABLES = ["lots", "lot_history", "tools", "tool_state_log", "transport_jobs",
-          "secs_log", "alarms", "qtime_violations", "run_meta"]
+          "secs_log", "alarms", "qtime_violations", "inbound_events", "run_meta"]
 
 
 def connect(path: str) -> sqlite3.Connection:
@@ -89,6 +91,13 @@ class Store:
 
     def qtime(self, lot_id, from_step, limit, t_start, t_violate):
         self._buf["qt"].append((lot_id, from_step, limit, t_start, t_violate))
+
+    def inbound(self, event_id, t, topic, payload, result):
+        with self.lock:
+            self.con.execute("INSERT OR IGNORE INTO inbound_events VALUES (?,?,?,?,?)",
+                             (event_id, t, topic, json.dumps(payload, ensure_ascii=False),
+                              json.dumps(result, ensure_ascii=False)))
+            self.con.commit()
 
     def alarm_set(self, t, kind, target, message) -> int:
         with self.lock:

@@ -166,6 +166,7 @@ sequenceDiagram
 | `secs_log` | 모든 SECS 메시지 (방향, SxFy, system bytes, 본문) | 102,416 |
 | `alarms` | S5F1 알람 발생·해제 | 193 |
 | `qtime_violations` | 위반 LOT, 구간, 제한, 시작·위반 시각 | 81 |
+| `inbound_events` | FDC에서 받은 이벤트 id, 내용, 처리 결과 (중복 판별) | - |
 | `tools`, `run_meta` | 설비 마스터, 실행 정보 | - |
 
 쓰기는 사건마다 하지 않고 버퍼에 모았다가 `executemany` + 커밋 1회로 처리한다. 20만 행을 쓰는 35일 실행이 1.5초(저장 없이 0.7초)다.

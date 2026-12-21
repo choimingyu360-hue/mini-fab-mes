@@ -144,3 +144,45 @@ def test_secs_traffic_is_fully_matched(ran):
         assert mes.link.unmatched == 0
         assert mes.link.count["S6F11"] == mes.link.count["S6F12"]
         assert mes.link.count["S2F41"] == mes.link.count["S2F42"]
+
+
+# ---------------- FDC 연동
+def _running_etch_lot(mes):
+    while True:
+        mes.sim.run_until(mes.sim.now + 5)
+        for t in mes.tools_by_group["ETCH"]:
+            if t.state == "RUN" and t.lots:
+                return mes.lots[t.lots[0]], t
+
+
+def _inhibit(lot, tool, eid="fdc-1"):
+    return {"tool": tool.tool_id, "chamber": "PM1", "lot_id": lot.lot_id, "alarm_id": 7,
+            "suspect_sensors": ["VALVE_POS", "FORELINE"]}
+
+
+def test_fdc_inhibit_future_holds_running_lot_and_blocks_tool():
+    mes = MES("FIFO", seed=4, params=SHORT)
+    mes.run(hours=24)
+    lot, tool = _running_etch_lot(mes)
+    step = lot.step
+    code, res = mes.cmd_fdc_event("fdc-1", "CHAMBER_INHIBIT", _inhibit(lot, tool))
+    assert code == 200 and res["duplicate"] is False and lot.future_hold
+    while lot.state == "RUNNING":
+        mes.sim.run_until(mes.sim.now + 2)
+    assert lot.state == "HOLD" and lot.step == step + 1 and "FDC" in lot.hold_reason
+    mes.sim.run_until(mes.sim.now + 600)                 # 인터락 중에는 그 설비에 투입 없음
+    assert tool.state == "IDLE" and not tool.lots
+    code, res = mes.cmd_fdc_event("fdc-2", "CHAMBER_RELEASE", {"tool": tool.tool_id})
+    assert tool.inhibited is None
+
+
+def test_same_fdc_event_twice_is_processed_once():
+    mes = MES("FIFO", seed=4, params=SHORT)
+    mes.run(hours=24)
+    lot, tool = _running_etch_lot(mes)
+    first = mes.cmd_fdc_event("fdc-9", "CHAMBER_INHIBIT", _inhibit(lot, tool))[1]
+    v = lot.version
+    again = mes.cmd_fdc_event("fdc-9", "CHAMBER_INHIBIT", _inhibit(lot, tool))[1]
+    assert again["duplicate"] is True and again["lot"] == first["lot"] and lot.version == v
+    assert mes.cmd_fdc_event("", "CHAMBER_INHIBIT", {})[0] == 400
+    assert mes.cmd_fdc_event("fdc-10", "CHAMBER_INHIBIT", {"lot_id": "NOPE"})[1]["lot"].startswith("LOT 없음")

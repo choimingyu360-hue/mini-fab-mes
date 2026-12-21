@@ -89,6 +89,7 @@ def build_snapshot(mes: MES) -> dict:
     tools = [{
         "tool_id": t.tool_id, "group": t.tg.name, "state": t.state, "recipe": t.recipe,
         "lots": list(t.lots), "since_min": round(now - t.since, 1), "pm_pending": t.pm_pending,
+        "inhibited": t.inhibited,
         "eta_min": round(mes.expected_free(t) - now, 1) if t.state not in ("IDLE", "DOWN") else None,
     } for t in mes.tools.values()]
     vehicles = [{"vid": v.vid, "node": v.node, "state": v.state,

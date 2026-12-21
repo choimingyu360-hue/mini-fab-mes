@@ -80,6 +80,7 @@ class ToolMirror:
     pm_pending: bool = False
     pm_due: float = 0.0
     alarm_id: int | None = None
+    inhibited: str | None = None     # FDC 인터락 사유 (있으면 디스패치 제외)
 
 
 class MES:
@@ -124,6 +125,7 @@ class MES:
                        self.p.handling_min, STOCKER, self._on_delivered,
                        store.job if store else None)
         self._timers: dict[str, Event] = {}
+        self.inbound: dict[str, dict] = {}        # 처리한 FDC 이벤트 (event_id → 결과), 중복 수신 판별용
         self._lot_seq = 0
         self.stats = Counter()
         self.completed: list[dict] = []
@@ -235,7 +237,7 @@ class MES:
         queue = self.queues[tg]
         recheck = None
         for tool in self.tools_by_group[tg]:
-            if tool.state != "IDLE" or not queue:
+            if tool.state != "IDLE" or not queue or tool.inhibited:
                 continue
             if tool.pm_pending:
                 self._start_pm(tool)
@@ -533,6 +535,53 @@ class MES:
             return 409, "홀드 상태가 아님"
         self._release_hold(lot, user)
         return 200, "홀드 해제"
+
+    # ------------------------------------------------------------ FDC 연동 (단일 작성자 스레드에서 실행)
+    def cmd_fdc_event(self, event_id: str, topic: str, payload: dict) -> tuple[int, dict]:
+        """FDC 아웃박스 이벤트 수신. 같은 event_id는 한 번만 처리한다(최소 1회 전송 → 정확히 1회 처리).
+
+        FDC가 응답을 못 받고 다시 보내도, 이미 처리한 id면 처음 결과를 그대로 돌려준다.
+        LOT이 없거나 이미 끝난 경우도 '처리함'으로 기록해서 FDC 쪽 큐가 막히지 않게 한다."""
+        if not event_id:
+            return 400, {"message": "event_id 필요"}
+        if event_id in self.inbound:
+            return 200, {"duplicate": True, **self.inbound[event_id]}
+        result: dict = {"event_id": event_id, "topic": topic}
+        tool = self.tools.get(payload.get("tool", ""))
+        if topic == "CHAMBER_INHIBIT":
+            reason = (f"FDC 인터락 #{payload.get('alarm_id')} "
+                      f"{payload.get('chamber', '')} {','.join(payload.get('suspect_sensors', []))}").strip()
+            if tool:
+                tool.inhibited = reason
+                result["tool"] = f"{tool.tool_id} 투입 금지"
+            lot = self.lots.get(payload.get("lot_id", ""))
+            if lot is None:
+                result["lot"] = "LOT 없음 (기록만)"
+            elif lot.state not in ACTIVE:
+                result["lot"] = f"{lot.state} 상태라 홀드 생략"
+            elif lot.state == "HOLD" or lot.future_hold:
+                result["lot"] = "이미 홀드됨"
+            elif lot.state == "WAITING":
+                self._apply_hold(lot, reason)
+                result["lot"] = "즉시 홀드"
+            else:
+                lot.future_hold = reason
+                lot.version += 1
+                self._hist(lot, "FUTURE_HOLD", reason)
+                result["lot"] = "퓨처 홀드 (트랙아웃 시 적용)"
+            result["lot_id"] = payload.get("lot_id")
+        elif topic == "CHAMBER_RELEASE":
+            if tool:
+                tool.inhibited = None
+                result["tool"] = f"{tool.tool_id} 투입 재개"
+                self.dispatch(tool.tg.name)
+        else:
+            result["note"] = "알 수 없는 주제 (기록만)"
+        result["t"] = self.sim.now
+        self.inbound[event_id] = result
+        if self.store:
+            self.store.inbound(event_id, self.sim.now, topic, payload, result)
+        return 200, {"duplicate": False, **result}
 
     # ------------------------------------------------------------ 실행과 결과
     def run(self, hours: float | None = None, flush_every_h: float = 24.0) -> "MES":

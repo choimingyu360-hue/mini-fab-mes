@@ -63,3 +63,17 @@ def test_concurrent_holds_exactly_one_wins(client):
     assert results.count(200) == 1 and results.count(409) == 19
     mes = app.config["MES"]
     assert mes.lots[lot["lot_id"]].state == "HOLD"
+
+
+def test_fdc_event_api_is_idempotent(client):
+    c, app = client
+    lot = next(l for l in app.config["RUNNER"].snapshot["lots"] if l["state"] in ("WAITING", "RUNNING"))
+    body = {"event_id": "fdc-api-1", "topic": "CHAMBER_INHIBIT",
+            "payload": {"tool": "ETCH01", "chamber": "PM1", "lot_id": lot["lot_id"], "alarm_id": 1,
+                        "suspect_sensors": ["VALVE_POS"]}}
+    r1 = c.post("/api/v1/fdc-events", json=body).get_json()
+    r2 = c.post("/api/v1/fdc-events", json=body).get_json()
+    assert r1["duplicate"] is False and r2["duplicate"] is True and r1["lot"] == r2["lot"]
+    assert c.post("/api/v1/fdc-events", json={"topic": "X"}).status_code == 400
+    c.post("/api/v1/fdc-events", json={"event_id": "fdc-api-2", "topic": "CHAMBER_RELEASE",
+                                       "payload": {"tool": "ETCH01"}})
