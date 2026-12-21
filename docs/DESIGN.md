@@ -23,7 +23,7 @@ flowchart LR
     end
     WEB["Flask 웹<br/>web/app.py"] -->|명령 큐: HOLD / RELEASE| MES
     MES -->|스냅샷 0.5초| WEB
-    MES -->|버퍼 → 일괄 쓰기| DB[("SQLite WAL<br/>9개 테이블")]
+    MES -->|버퍼 → 일괄 쓰기| DB[("SQLite WAL<br/>10개 테이블")]
     DB -->|이력 조회| WEB
 ```
 
