@@ -224,7 +224,7 @@ python scripts/capture_screens.py                    # README 화면 캡처 (Pla
 `simulate` 출력 예시 (QTA, 시드 1)
 
 ```
-[QTA] 35일 시뮬레이션 1.5초, 사건 74,069건, DB 행 203,699개
+[QTA] 35일 시뮬레이션 1.6초, 사건 74,069건, DB 행 203,699개
   lots_completed         1046
   ct_mean_h              20.823
   otd                    1.000
